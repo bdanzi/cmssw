@@ -43,7 +43,10 @@ trackingNtuple.includeMVA = _includeMVA
 trackingNtuple.includeTrackingParticles = _includeTrackingParticles
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-trackingLST.toModify(trackingNtuple, seedUniqueCheck = False)
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
+(trackingLST | _phase2Default).toModify(trackingNtuple, seedUniqueCheck = False)
 
 def _filterForNtuple(lst):
     ret = []

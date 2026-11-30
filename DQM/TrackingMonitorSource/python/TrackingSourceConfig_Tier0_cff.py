@@ -397,20 +397,23 @@ seedingDeepCore.toReplaceWith(TrackSeedMonSequence,_seedingDeepCore_TrackSeedMon
 
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
 # the LST track candidates have one seed stop info per LST input seed of both steps, so the monitor reads them merged
 import RecoTracker.TkSeedGenerator.GlobalCombinedSeeds_cfi as _GlobalCombinedSeeds_cfi
 lstInputSeedsForSeedMon = _GlobalCombinedSeeds_cfi.globalCombinedSeeds.clone(
     seedCollections = ['initialStepSeeds', 'highPtTripletStepSeeds']
 )
-trackingLST.toModify(locals()["TrackSeedMonhighPtTripletStep"],
+(trackingLST | _phase2Default).toModify(locals()["TrackSeedMonhighPtTripletStep"],
     SeedProducer = "lstInputSeedsForSeedMon"
 )
-seedingLST.toModify(locals()["TrackSeedMonhighPtTripletStep"],
+(seedingLST | _phase2Default).toModify(locals()["TrackSeedMonhighPtTripletStep"],
     SeedProducer = "highPtTripletStepSeedsPixelsWithLST"
 )
 _LST_TrackSeedMonSequence = TrackSeedMonSequence.copyAndExclude([locals()["TrackSeedMoninitialStep"]])
 _LST_TrackSeedMonSequence.associate(cms.Task(lstInputSeedsForSeedMon))
-(seedingLST | trackingLST).toReplaceWith(TrackSeedMonSequence, _LST_TrackSeedMonSequence)
+(seedingLST | trackingLST | _phase2Default).toReplaceWith(TrackSeedMonSequence, _LST_TrackSeedMonSequence)
 
 TrackingDQMSourceTier0 += TrackSeedMonSequence
 

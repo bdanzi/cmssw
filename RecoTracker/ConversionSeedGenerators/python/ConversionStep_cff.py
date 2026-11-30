@@ -48,7 +48,8 @@ from Configuration.ProcessModifiers.trackingIters01_cff import trackingIters01
                                                  )
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-(trackingIters01 & trackingPhase2PU140 & trackingLST).toModify(convClusters,
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+(trackingIters01 & trackingPhase2PU140 & (trackingLST | ~trackingPhase2Legacy)).toModify(convClusters,
                                                                overrideTrkQuals      = ""
                                                                )
 

@@ -115,6 +115,7 @@ trackingPhase2PU140.toReplaceWith(earlyGeneralTracks, _trackListMerger.clone(
 )
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
 def _remove_initial(x):
      _idx = x.TrackProducers.index('initialStepTracks')
      del x.TrackProducers[_idx]
@@ -125,7 +126,7 @@ def _remove_initial(x):
      x.setsToMerge[0].tLists = [i - (i > _idx) for i in x.setsToMerge[0].tLists if i != _idx]
      # no hit-sharing cleaning among the LST tracks themselves (it removes genuine tracks in dense jet cores)
      x.indivShareFrac[x.TrackProducers.index('highPtTripletStepTracks')] = 1.0
-(trackingPhase2PU140 & trackingLST).toModify(earlyGeneralTracks, _remove_initial)
+(trackingPhase2PU140 & (trackingLST | ~trackingPhase2Legacy)).toModify(earlyGeneralTracks, _remove_initial)
 
 (trackingPhase2PU140 & trackingIters01).toModify(earlyGeneralTracks,
                                                  TrackProducers = ['initialStepTracks', 'highPtTripletStepTracks'],
@@ -137,7 +138,7 @@ def _remove_initial(x):
                                                  setsToMerge = {0: dict(tLists = [0,1])}
 )
 
-(trackingPhase2PU140 & trackingIters01 & trackingLST).toModify(earlyGeneralTracks,
+(trackingPhase2PU140 & trackingIters01 & (trackingLST | ~trackingPhase2Legacy)).toModify(earlyGeneralTracks,
                                                                TrackProducers = ['highPtTripletStepTracks'],
                                                                hasSelector = [1],
                                                                indivShareFrac = [0.1],
@@ -153,7 +154,7 @@ def _extend_jetCore(x):
      x.indivShareFrac += [1.0]
      x.selectedTrackQuals += ['jetCoreRegionalStepSelector:jetCoreRegionalStep']
      x.setsToMerge[0].tLists += [_length]
-(trackingPhase2PU140 & jetCoreInPhase2).toModify(earlyGeneralTracks, _extend_jetCore)
+(trackingPhase2PU140 & (jetCoreInPhase2 | ~trackingPhase2Legacy)).toModify(earlyGeneralTracks, _extend_jetCore)
 
 from Configuration.ProcessModifiers.vectorHits_cff import vectorHits
 def _extend_pixelLess(x):

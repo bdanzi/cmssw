@@ -12,17 +12,18 @@ from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
 from Configuration.ProcessModifiers.trackingMkFitHighPtTripletStep_cff import trackingMkFitHighPtTripletStep
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
 
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstProducer,
+(trackingPhase2PU140 & ((trackingMkFitHighPtTripletStep & seedingLST & trackingLST) | ~trackingPhase2Legacy)).toModify(lstProducer,
     ptCut = cms.double(0.6),
     nopLSDupClean = cms.bool(True),
     tcpLSTriplets = cms.bool(True)
 )
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstModulesDevESProducer,
+(trackingPhase2PU140 & ((trackingMkFitHighPtTripletStep & seedingLST & trackingLST) | ~trackingPhase2Legacy)).toModify(lstModulesDevESProducer,
     ptCut = cms.double(0.6)
 )
 
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstGeometryESProducer,
+(trackingPhase2PU140 & ((trackingMkFitHighPtTripletStep & seedingLST & trackingLST) | ~trackingPhase2Legacy)).toModify(lstGeometryESProducer,
     ptCut = cms.double(0.6)
 )
 

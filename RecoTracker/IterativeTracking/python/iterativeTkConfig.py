@@ -75,7 +75,10 @@ trackingIters01.toModify(_iterations_trackingPhase2PU140_VS, names = ["InitialSt
 _iterations_trackingPhase2PU140 = _iterations_trackingPhase2PU140_VS.names.value()
 
 from Configuration.ProcessModifiers.jetCoreInPhase2_cff import jetCoreInPhase2
-jetCoreInPhase2.toModify(_iterations_trackingPhase2PU140, func=lambda x: x.append('JetCoreRegionalStep'))
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
+(jetCoreInPhase2 | _phase2Default).toModify(_iterations_trackingPhase2PU140, func=lambda x: x.append('JetCoreRegionalStep'))
 
 _iterations_muonSeeded = [
     "MuonSeededStepInOut",
@@ -114,7 +117,7 @@ from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
 from Configuration.ProcessModifiers.trackingMkFitHighPtTripletStep_cff import trackingMkFitHighPtTripletStep
-(trackingPhase2PU140 & seedingLST & trackingLST & trackingMkFitHighPtTripletStep).toModify(_multipleSeedProducers_trackingPhase2PU140, func=lambda x: x.update({"highPtTripletStep": ["PixelsOnly", "PixelsWithLST"]}))
+(trackingPhase2PU140 & ((seedingLST & trackingLST & trackingMkFitHighPtTripletStep) | ~trackingPhase2Legacy)).toModify(_multipleSeedProducers_trackingPhase2PU140, func=lambda x: x.update({"highPtTripletStep": ["PixelsOnly", "PixelsWithLST"]}))
 
 _oldStyleHasSelector = set([
     "InitialStep",
@@ -201,7 +204,7 @@ def _seedOrTrackProducers(postfix, typ):
         multipleSeedProducers = globals()["_multipleSeedProducers"+postfix]
     else:
         multipleSeedProducers = None
-        (seedingLST | trackingLST).toModify(_iters, func=lambda x: x.remove('InitialStep'))
+        (seedingLST | trackingLST | _phase2Default).toModify(_iters, func=lambda x: x.remove('InitialStep'))
     for i in _iters:
         seeder = _modulePrefix(i)+typ
         if multipleSeedProducers is not None and i in multipleSeedProducers:

@@ -24,7 +24,10 @@ trackingPhase1.toModify(initialStepSeedLayersPreSplitting,
     layerList = RecoTracker.TkSeedingLayers.PixelLayerQuadruplets_cfi.PixelLayerQuadruplets.layerList.value()
 )
 from Configuration.ProcessModifiers.splitClustersInPhase2Pixel_cff import splitClustersInPhase2Pixel
-splitClustersInPhase2Pixel.toModify(initialStepSeedLayersPreSplitting,
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepSeedLayersPreSplitting,
     layerList = ['BPix1+BPix2+BPix3+BPix4',
                  'BPix1+BPix2+BPix3+FPix1_pos','BPix1+BPix2+BPix3+FPix1_neg',
                  'BPix1+BPix2+FPix1_pos+FPix2_pos', 'BPix1+BPix2+FPix1_neg+FPix2_neg',
@@ -39,7 +42,7 @@ initialStepTrackingRegionsPreSplitting = _globalTrackingRegionFromBeamSpot.clone
     nSigmaZ      = 4.0
 ))
 trackingPhase1.toModify(initialStepTrackingRegionsPreSplitting, RegionPSet = dict(ptMin = 0.5))
-splitClustersInPhase2Pixel.toModify(initialStepTrackingRegionsPreSplitting, RegionPSet = dict(ptMin = 3.2,originRadius = 0.03))
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepTrackingRegionsPreSplitting, RegionPSet = dict(ptMin = 3.2,originRadius = 0.03))
 
 # seeding
 from RecoTracker.TkHitPairs.hitPairEDProducer_cfi import hitPairEDProducer as _hitPairEDProducer
@@ -62,7 +65,7 @@ initialStepHitTripletsPreSplitting = _pixelTripletHLTEDProducer.clone(
 )
 from RecoTracker.PixelSeeding.caHitQuadrupletEDProducer_cfi import caHitQuadrupletEDProducer as _caHitQuadrupletEDProducer
 trackingPhase1.toModify(initialStepHitDoubletsPreSplitting, layerPairs = [0,1,2]) # layer pairs (0,1), (1,2), (2,3)
-splitClustersInPhase2Pixel.toModify(initialStepHitDoubletsPreSplitting, layerPairs = [0,1,2]) # layer pairs (0,1), (1,2), (2,3)
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepHitDoubletsPreSplitting, layerPairs = [0,1,2]) # layer pairs (0,1), (1,2), (2,3)
 initialStepHitQuadrupletsPreSplitting = _caHitQuadrupletEDProducer.clone(
     doublets = 'initialStepHitDoubletsPreSplitting',
     extraHitRPhitolerance = initialStepHitTripletsPreSplitting.extraHitRPhitolerance,
@@ -77,7 +80,7 @@ initialStepHitQuadrupletsPreSplitting = _caHitQuadrupletEDProducer.clone(
     CAThetaCut           = 0.0012,
     CAPhiCut             = 0.2,
 )
-splitClustersInPhase2Pixel.toModify(initialStepHitQuadrupletsPreSplitting,
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepHitQuadrupletsPreSplitting,
     CAThetaCut = 0.0010,
     CAPhiCut   = 0.175,
 )
@@ -86,7 +89,7 @@ initialStepSeedsPreSplitting = _seedCreatorFromRegionConsecutiveHitsEDProducer.c
     seedingHitSets = 'initialStepHitTripletsPreSplitting',
 )
 trackingPhase1.toModify(initialStepSeedsPreSplitting, seedingHitSets = 'initialStepHitQuadrupletsPreSplitting')
-splitClustersInPhase2Pixel.toModify(initialStepSeedsPreSplitting, seedingHitSets = 'initialStepHitQuadrupletsPreSplitting')
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepSeedsPreSplitting, seedingHitSets = 'initialStepHitQuadrupletsPreSplitting')
 
 
 # building
@@ -99,7 +102,7 @@ initialStepTrajectoryFilterBasePreSplitting = _initialStepTrajectoryFilterBasePr
     maxCCCLostHits      = 0,
     minGoodStripCharge  = cms.PSet(refToPSet_ = cms.string('SiStripClusterChargeCutLoose'))
 )
-splitClustersInPhase2Pixel.toReplaceWith(initialStepTrajectoryFilterBasePreSplitting, _initialStepTrajectoryFilterBasePreSplitting)
+(splitClustersInPhase2Pixel | _phase2Default).toReplaceWith(initialStepTrajectoryFilterBasePreSplitting, _initialStepTrajectoryFilterBasePreSplitting)
 from Configuration.Eras.Modifier_tracker_apv_vfp30_2016_cff import tracker_apv_vfp30_2016
 _tracker_apv_vfp30_2016.toModify(initialStepTrajectoryFilterBasePreSplitting, maxCCCLostHits = 2)
 import RecoTracker.PixelLowPtUtilities.StripSubClusterShapeTrajectoryFilter_cfi
@@ -110,7 +113,7 @@ initialStepTrajectoryFilterPreSplitting = cms.PSet(
         cms.PSet( refToPSet_ = cms.string('initialStepTrajectoryFilterBasePreSplitting')),
         cms.PSet( refToPSet_ = cms.string('initialStepTrajectoryFilterShapePreSplitting'))),
 )
-splitClustersInPhase2Pixel.toReplaceWith(initialStepTrajectoryFilterPreSplitting, TrackingTools.TrajectoryFiltering.TrajectoryFilter_cff.CkfBaseTrajectoryFilter_block.clone(
+(splitClustersInPhase2Pixel | _phase2Default).toReplaceWith(initialStepTrajectoryFilterPreSplitting, TrackingTools.TrajectoryFiltering.TrajectoryFilter_cff.CkfBaseTrajectoryFilter_block.clone(
     minimumNumberOfHits = 3,
     minPt               = 0.2
 ))
@@ -125,7 +128,7 @@ initialStepChi2EstPreSplitting = RecoTracker.MeasurementDet.Chi2ChargeMeasuremen
 _tracker_apv_vfp30_2016.toModify(initialStepChi2EstPreSplitting,
     clusterChargeCut = dict(refToPSet_ = 'SiStripClusterChargeCutTiny')
 )
-splitClustersInPhase2Pixel.toModify(initialStepChi2EstPreSplitting,
+(splitClustersInPhase2Pixel | _phase2Default).toModify(initialStepChi2EstPreSplitting,
     clusterChargeCut = dict(refToPSet_ = 'SiStripClusterChargeCutNone'),
 )
 
@@ -180,7 +183,7 @@ initialStepTrackCandidatesMkFitPreSplitting = _mkFitProducer_cfi.mkFitProducer.c
     seeds = 'initialStepTrackCandidatesMkFitSeedsPreSplitting',
     config = ('', 'initialStepTrackCandidatesMkFitConfigPreSplitting'),
 )
-trackingMkFitInitialStepPreSplitting.toReplaceWith(initialStepTrackCandidatesPreSplitting, _mkFitOutputConverter_cfi.mkFitOutputConverter.clone(
+(trackingMkFitInitialStepPreSplitting | _phase2Default).toReplaceWith(initialStepTrackCandidatesPreSplitting, _mkFitOutputConverter_cfi.mkFitOutputConverter.clone(
     mkFitPixelHits = 'mkFitSiPixelHitsPreSplitting',
     mkFitEventOfHits = 'mkFitEventOfHitsPreSplitting',
     seeds = 'initialStepSeedsPreSplitting',
@@ -287,7 +290,7 @@ _InitialStepPreSplittingTask_trackingPhase1.replace(initialStepHitTripletsPreSpl
 trackingPhase1.toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingPhase1.copyAndExclude([initialStepHitTripletsPreSplitting]))
 _InitialStepPreSplittingTask_trackingPhase2PU140 = InitialStepPreSplittingTask.copy()
 _InitialStepPreSplittingTask_trackingPhase2PU140.replace(initialStepHitTripletsPreSplitting, cms.Task(initialStepHitTripletsPreSplitting,initialStepHitQuadrupletsPreSplitting))
-splitClustersInPhase2Pixel.toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingPhase2PU140.copyAndExclude([initialStepHitTripletsPreSplitting]))
+(splitClustersInPhase2Pixel | _phase2Default).toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingPhase2PU140.copyAndExclude([initialStepHitTripletsPreSplitting]))
 
 from Configuration.ProcessModifiers.trackingMkFitCommon_cff import trackingMkFitCommon
 _InitialStepPreSplittingTask_trackingMkFitCommon = InitialStepPreSplittingTask.copy()
@@ -295,13 +298,13 @@ _InitialStepPreSplittingTask_trackingMkFitCommon.add(mkFitSiStripHits, mkFitGeom
 trackingMkFitCommon.toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingMkFitCommon)
 _InitialStepPreSplittingTask_trackingMkFit = InitialStepPreSplittingTask.copy()
 _InitialStepPreSplittingTask_trackingMkFit.add(mkFitSiPixelHitsPreSplitting, mkFitEventOfHitsPreSplitting, initialStepTrackCandidatesMkFitSeedsPreSplitting, initialStepTrackCandidatesMkFitPreSplitting, initialStepTrackCandidatesMkFitConfigPreSplitting)
-trackingMkFitInitialStepPreSplitting.toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingMkFit)
+(trackingMkFitInitialStepPreSplitting | _phase2Default).toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_trackingMkFit)
 
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
 # Phase-2: mkFit pre-splitting initialStep uses the Phase-2 OT hits (no SiStrip) and the Phase-2 iteration config
 from RecoTracker.IterativeTracking.InitialStep_cff import mkFitSiPhase2Hits
 from RecoLocalTracker.Phase2TrackerRecHits.Phase2TrackerRecHits_cfi import siPhase2RecHits
-_trackingMkFitInitialStepPreSplitting_Phase2 = trackingMkFitInitialStepPreSplitting & trackingPhase2PU140
+_trackingMkFitInitialStepPreSplitting_Phase2 = (trackingMkFitInitialStepPreSplitting | ~trackingPhase2Legacy) & trackingPhase2PU140
 _trackingMkFitInitialStepPreSplitting_Phase2.toModify(initialStepTrackCandidatesMkFitConfigPreSplitting,
     config = "RecoTracker/MkFit/data/mkfit-phase2-initialStep.json")
 _trackingMkFitInitialStepPreSplitting_Phase2.toModify(mkFitEventOfHitsPreSplitting,
@@ -331,7 +334,7 @@ from RecoLocalTracker.SiPixelClusterizer.SiPixelClusterizer_cfi import siPixelCl
 from Configuration.Eras.Modifier_trackingLowPU_cff import trackingLowPU
 trackingLowPU.toReplaceWith(siPixelClusters, _siPixelClusters)
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
-(trackingPhase2PU140 & ~splitClustersInPhase2Pixel).toReplaceWith(siPixelClusters, _siPixelClusters)
+(trackingPhase2PU140 & trackingPhase2Legacy & ~splitClustersInPhase2Pixel).toReplaceWith(siPixelClusters, _siPixelClusters)
 _InitialStepPreSplittingTask_LowPU = cms.Task(
     siPixelClusters ,
     siPixelRecHits ,
@@ -339,8 +342,8 @@ _InitialStepPreSplittingTask_LowPU = cms.Task(
     siPixelClusterShapeCache
 )
 trackingLowPU.toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_LowPU)
-(trackingPhase2PU140 & ~splitClustersInPhase2Pixel).toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_LowPU)
-splitClustersInPhase2Pixel.toModify(siPixelClusters,
+(trackingPhase2PU140 & trackingPhase2Legacy & ~splitClustersInPhase2Pixel).toReplaceWith(InitialStepPreSplittingTask, _InitialStepPreSplittingTask_LowPU)
+(splitClustersInPhase2Pixel | _phase2Default).toModify(siPixelClusters,
     centralMIPCharge  = cms.double(12000),
     expSizeXAtLorentzAngleIncidence = cms.double(1.5),
     expSizeXDeltaPerTanAlpha = cms.double(5.2),

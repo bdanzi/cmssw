@@ -15,9 +15,12 @@ for _eraName, _postfix, _era in _cfg.nonDefaultEras():
     _era.toReplaceWith(lowPtQuadStepClusters, _cfg.clusterRemoverForIter('LowPtQuadStep', _eraName, _postfix))
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
 # with LST, this is the first iteration with proper cluster masking
 # with LST, also mask the LST-track hits with a large chi2 increment, which otherwise let lowPtQuadStep re-find the LST tracks
-trackingLST.toModify(lowPtQuadStepClusters, oldClusterRemovalInfo = "", maxChi2 = 1e3)
+(trackingLST | _phase2Default).toModify(lowPtQuadStepClusters, oldClusterRemovalInfo = "", maxChi2 = 1e3)
 
 # SEEDING LAYERS
 import RecoTracker.TkSeedingLayers.PixelLayerQuadruplets_cfi

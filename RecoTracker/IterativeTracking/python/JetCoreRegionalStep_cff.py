@@ -72,6 +72,9 @@ _layerListForPhase1 = [
     ]
 trackingPhase1.toModify(jetCoreRegionalStepSeedLayers, layerList = _layerListForPhase1)
 from Configuration.ProcessModifiers.jetCoreInPhase2_cff import jetCoreInPhase2
+from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
 _layerListForPhase2 = [
         'BPix1+BPix2', 'BPix1+BPix3', 'BPix1+BPix4',
         'BPix2+BPix3', 'BPix2+BPix4',
@@ -84,7 +87,7 @@ _layerListForPhase2 = [
         #'BPix3+TIB1','BPix3+TIB2'
         #'BPix4+TIB1','BPix4+TIB2'
     ]
-jetCoreInPhase2.toModify(jetCoreRegionalStepSeedLayers, layerList = _layerListForPhase2)
+(jetCoreInPhase2 | _phase2Default).toModify(jetCoreRegionalStepSeedLayers, layerList = _layerListForPhase2)
 
 # TrackingRegion
 from RecoTauTag.HLTProducers.tauRegionalPixelSeedTrackingRegions_cfi import tauRegionalPixelSeedTrackingRegions as _tauRegionalPixelSeedTrackingRegions
@@ -97,7 +100,7 @@ jetCoreRegionalStepTrackingRegions = _tauRegionalPixelSeedTrackingRegions.clone(
         vertexSrc      = 'firstStepGoodPrimaryVertices',
         howToUseMeasurementTracker = 'Never')
 )
-jetCoreInPhase2.toModify(jetCoreRegionalStepTrackingRegions,
+(jetCoreInPhase2 | _phase2Default).toModify(jetCoreRegionalStepTrackingRegions,
     RegionPSet=dict(
         deltaPhiRegion = 0.10,
         deltaEtaRegion = 0.10,
@@ -405,9 +408,9 @@ jetCoreRegionalStepSelector = RecoTracker.FinalTrackSelectors.multiTrackSelector
 ) #end of clone
 _JetCoreRegionalStepTask_trackingPhase2 = JetCoreRegionalStepTask.copy()
 _JetCoreRegionalStepTask_trackingPhase2.replace(jetCoreRegionalStep, jetCoreRegionalStepSelector)
-jetCoreInPhase2.toReplaceWith(JetCoreRegionalStepTask, _JetCoreRegionalStepTask_trackingPhase2)
-jetCoreInPhase2.toModify(jetCoreRegionalStepTracks, TrajectoryInEvent = True)
-jetCoreInPhase2.toModify(jetCoreRegionalStepTrajectoryBuilder, maxCand = 5)
+(jetCoreInPhase2 | _phase2Default).toReplaceWith(JetCoreRegionalStepTask, _JetCoreRegionalStepTask_trackingPhase2)
+(jetCoreInPhase2 | _phase2Default).toModify(jetCoreRegionalStepTracks, TrajectoryInEvent = True)
+(jetCoreInPhase2 | _phase2Default).toModify(jetCoreRegionalStepTrajectoryBuilder, maxCand = 5)
 
 from RecoTracker.FinalTrackSelectors.TrackCollectionMerger_cfi import *
 (seedingDeepCore & ~fastSim).toReplaceWith(jetCoreRegionalStepTracks, TrackCollectionMerger.clone(

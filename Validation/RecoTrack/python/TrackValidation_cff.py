@@ -25,6 +25,8 @@ from Configuration.ProcessModifiers.hltClusterSplitting_cff import hltClusterSpl
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.ProcessModifiers.trackingPhase2Legacy_cff import trackingPhase2Legacy
+_phase2Default = trackingPhase2PU140 & ~trackingPhase2Legacy
 ### First define the stuff for the standard validation sequence
 ## Track selectors
 for _eraName, _postfix, _era in _cfg.allEras():
@@ -37,7 +39,7 @@ for _eraName, _postfix, _era in _cfg.allEras():
     locals()["_seedProducersPreSplitting"+_postfix] = _seedProd
     locals()["_trackProducersPreSplitting"+_postfix] = _trackProd
     locals()["_seedProducers"+_postfix] = _cfg.seedProducers(_postfix)
-    if seedingLST._isChosen():
+    if (seedingLST | _phase2Default)._isChosen():
         locals()["_seedProducers"+_postfix] = _cfg.seedProducers(_postfix) + ["highPtTripletStepSeedsPixelsWithLST"] + ["highPtTripletStepSeedsPixelsOnly"]
     locals()["_trackProducers"+_postfix] = _cfg.trackProducers(_postfix)
 
@@ -150,7 +152,7 @@ def _addSeedToTrackProducers(seedProducers,modDict):
     for seed in seedProducers:
         modName = ("seedTracks"+seed).replace(":", "MI")
         if modName not in modDict:
-            if modName == "seedTracksinitialStepSeeds" and seedingLST._isChosen():
+            if modName == "seedTracksinitialStepSeeds" and (seedingLST | _phase2Default)._isChosen():
                 continue
             mod = _trajectorySeedTracks.clone(src=seed)
             modDict[modName] = mod
