@@ -69,7 +69,7 @@ namespace {
            subdet == StripSubdetector::TEC;
   }
 
-  // building misses, kept on the candidates with exportMissingHits
+  // The codes of layers the building crossed without a hit; with exportMissingHits they stay on the candidates.
   bool isBuildingMiss(int idx) {
     using mkfit::Hit;
     return idx == Hit::kHitMissIdx || idx == Hit::kHitStopIdx || idx == Hit::kHitEdgeIdx ||
@@ -390,7 +390,8 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
     //std::cout << candIndex << ": " << nhits << " " << cand.nFoundHits() << std::endl;
     bool lastHitInvalid = false;
     const auto isPhase1 = mkFitGeom.isPhase1();
-    // between the first and the last valid hit, account for kHitMissIdx as missing and kHitInGapIdx as inactive
+    // The misses between the first and the last valid hit: kHitMissIdx becomes a missing hit, kHitInGapIdx an
+    // inactive one.
     std::vector<std::pair<int, TrackingRecHit::Type>> missedLayers;
     int firstValid = -1, lastValid = -1;
     for (int i = 0; i < nhits; ++i)
@@ -427,7 +428,7 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
         // In principle an InvalidTrackingRecHitNoDet could be
         // inserted here, but it seems that it is best to deal with
         // them in the TrackProducer.
-        // building misses are added below; they must not make the backward fit start from an invalid hit
+        // Building misses are added below, as lost hits; they must not make the backward fit start from an invalid hit.
         if (!isBuildingMiss(hitOnTrack.index))
           lastHitInvalid = true;
       } else {
@@ -525,12 +526,13 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
     const auto seedIndex = cand.label();
     LogTrace("MkFitOutputConverter") << " from seed " << seedIndex << " seed hits";
 
+    // The navigation to the missed layers needs the errors before the rescaling: rescaled, they fail the inside test.
+    const FreeTrajectoryState ftsNotRescaled = fts;
+
     // Rescale candidate error if candidate is already propagated to first layer,
     // to be consistent with TransientInitialStateEstimator::innerState used in CkfTrackCandidateMakerBase
     // Error is only rescaled for candidates propagated to first layer;
     // otherwise, candidates undergo backwardFit where error is already rescaled
-    // unrescaled state for the navigation to the missed layers: rescaled errors fail the isInside test
-    const FreeTrajectoryState ftsNotRescaled = fts;
     if (mkFitOutput.propagatedToFirstLayer() && doErrorRescale_)
       fts.rescaleError(100.);
     auto tsosDet = mkFitOutput.propagatedToFirstLayer()
