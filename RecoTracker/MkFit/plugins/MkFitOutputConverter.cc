@@ -32,7 +32,6 @@
 #include "TrackingTools/DetLayers/interface/DetLayer.h"
 
 #include <algorithm>
-#include <tuple>
 #include "RecoTracker/TransientTrackingRecHit/interface/TkClonerImpl.h"
 #include "RecoTracker/TransientTrackingRecHit/interface/TkTransientTrackingRecHitBuilder.h"
 #include "TrackingTools/MaterialEffects/interface/PropagatorWithMaterial.h"
@@ -550,40 +549,45 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
       continue;
     }
 
-    // propagate missed info on layers to invalid hits on matching compatible dets within range inserted in the
-    // track recHits (ordered by distance from the origin); the CKF fit keeps them as lost hits
+    // Each missed layer: extrapolate the innermost state to the layer, take the first module compatible with it,
+    // and insert an invalid hit there among the rec hits, by distance from the origin; the CKF fit keeps it as a
+    // lost hit. The inside test is conservative (nSigma -3, as in TrackProducerBase): a miss whose extrapolation
+    // is too uncertain is not recorded.
     if (!missedLayers.empty()) {
       Chi2MeasurementEstimator estimator(30., -3.0, 0.5, 2.0, 0.5, 1.e12);  // as for the missing hits of TrackProducer
-      std::vector<std::tuple<float, const GeomDet*, TrackingRecHit::Type>> missed;
-      TrajectoryStateOnSurface missStart = tsosDet.first;
+      TrajectoryStateOnSurface navStart = tsosDet.first;
       if (mkFitOutput.propagatedToFirstLayer() && doErrorRescale_) {
-        missStart = propagatorAlong.propagate(ftsNotRescaled, tsosDet.second->surface());
-        if (!missStart.isValid())
-          missStart = propagatorOpposite.propagate(ftsNotRescaled, tsosDet.second->surface());
+        navStart = propagatorAlong.propagate(ftsNotRescaled, tsosDet.second->surface());
+        if (!navStart.isValid())
+          navStart = propagatorOpposite.propagate(ftsNotRescaled, tsosDet.second->surface());
       }
-      for (const auto& [layer, type] : missedLayers) {
-        const auto* detLayer = detLayers.at(layer);
-        if (detLayer == nullptr || detLayer->basicComponents().empty())
-          continue;
-        if (!missStart.isValid())
-          break;
-        auto const& detWithState = detLayer->compatibleDets(missStart, propagatorAlong, estimator);
-        if (detWithState.empty())
-          continue;
-        missed.emplace_back(detWithState.front().second.globalPosition().mag2(), detWithState.front().first, type);
+      struct LostHit {
+        float r2;  // squared distance from the origin, for the ordering
+        const GeomDet* det;
+        TrackingRecHit::Type type;
+      };
+      std::vector<LostHit> lostHits;
+      if (navStart.isValid()) {
+        for (const auto& [layer, type] : missedLayers) {
+          const auto* detLayer = detLayers.at(layer);
+          if (detLayer == nullptr || detLayer->basicComponents().empty())
+            continue;
+          auto const& detWithState = detLayer->compatibleDets(navStart, propagatorAlong, estimator);
+          if (!detWithState.empty())
+            lostHits.push_back({detWithState.front().second.globalPosition().mag2(), detWithState.front().first, type});
+        }
       }
-      std::sort(
-          missed.begin(), missed.end(), [](const auto& a, const auto& b) { return std::get<0>(a) < std::get<0>(b); });
-      if (!missed.empty()) {
-        edm::OwnVector<TrackingRecHit> withMissed;
+      std::sort(lostHits.begin(), lostHits.end(), [](const auto& a, const auto& b) { return a.r2 < b.r2; });
+      if (!lostHits.empty()) {
+        edm::OwnVector<TrackingRecHit> withLost;
         unsigned int m = 0;
         for (const auto& hit : recHits) {
           const float r2 = hit.globalPosition().mag2();
-          for (; m < missed.size() && std::get<0>(missed[m]) < r2; ++m)
-            withMissed.push_back(new InvalidTrackingRecHit(*std::get<1>(missed[m]), std::get<2>(missed[m])));
-          withMissed.push_back(hit.clone());
+          for (; m < lostHits.size() && lostHits[m].r2 < r2; ++m)
+            withLost.push_back(new InvalidTrackingRecHit(*lostHits[m].det, lostHits[m].type));
+          withLost.push_back(hit.clone());
         }
-        recHits.swap(withMissed);
+        recHits.swap(withLost);
       }
     }
 
