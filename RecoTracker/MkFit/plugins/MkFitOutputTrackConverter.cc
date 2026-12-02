@@ -689,27 +689,28 @@ void MkFitOutputTrackConverter::convertCandidates(const MkFitOutputWrapper& mkFi
     // Lost hits between the innermost and the outermost hit (beyond them, the navigation below finds the missing
     // ones): the hits the final fit removed as outliers, recorded on their own modules as the CKF fit records its
     // outliers. They follow the valid hits, so the track hits of the hit pattern stay in step with the rec hits.
-    // with exportMissingHits, also the building misses between the same two valid hits: kHitMissIdx as missing and
-    // kHitInGapIdx as inactive, on the compatible det, from the state at the previous valid hit
+    // With exportMissingHits, also the building misses between the same two hits: kHitMissIdx as missing,
+    // kHitInGapIdx as inactive, on the module compatible with the fitted state at the previous valid hit.
     {
-      const bool perHit = !mkFitOutput.hitStates().empty();
+      const bool haveHitStates = !mkFitOutput.hitStates().empty();
       const auto [firstPos, lastPos] = std::minmax_element(hot.begin(), hot.end());
-      int prev = -1;  // index in recHits of the valid hit before pos
+      std::vector<int> recHitOfPos(*lastPos + 1, -1);  // HitOnTrack position -> index in recHits
+      for (unsigned int k = 0; k < hot.size(); ++k)
+        recHitOfPos[hot[k]] = k;
+      int prevValid = -1;  // index in recHits of the last valid hit before pos
       for (int pos = *firstPos + 1; pos < *lastPos; ++pos) {
         const auto& lostHoT = cand.getHitOnTrack(pos);
-        if (cand.getHitOnTrack(pos - 1).index >= 0)
-          for (unsigned int k = 0; k < hot.size(); ++k)
-            if (hot[k] == pos - 1)
-              prev = k;
+        if (recHitOfPos[pos - 1] >= 0)
+          prevValid = recHitOfPos[pos - 1];
         if (lostHoT.index == mkfit::Hit::kHitMissIdx || lostHoT.index == mkfit::Hit::kHitInGapIdx) {
           const auto* missLayer = detLayers.at(lostHoT.layer);
           if (missLayer == nullptr || missLayer->basicComponents().empty())
             continue;
           TrajectoryStateOnSurface start = tsosState;
-          if (perHit && prev >= 0) {
-            const auto& st = mkFitOutput.hitStates()[candIndex][hot[prev]];
+          if (haveHitStates && prevValid >= 0) {
+            const auto& st = mkFitOutput.hitStates()[candIndex][hot[prevValid]];
             if (st.valid)
-              start = toTSOS(st, *recHits[prev].det(), mf);
+              start = toTSOS(st, *recHits[prevValid].det(), mf);
           }
           auto const& detWithState = missLayer->compatibleDets(start, propagatorAlong, estimator);
           if (detWithState.empty())
