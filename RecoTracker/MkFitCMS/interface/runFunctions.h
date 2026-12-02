@@ -21,7 +21,7 @@ namespace mkfit {
                         bool do_seed_clean,
                         bool do_backward_fit,
                         bool do_remove_duplicates,
-                        bool keep_missing_hits = false);
+                        bool export_missing_hits);
 
   void run_MkFitFit(const TrackerInfo &trackerInfo,
                     const IterationConfig &itconf,
