@@ -553,12 +553,11 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
 
     // Each missed layer: extrapolate the innermost state to the layer, take the first module compatible with it,
     // and insert an invalid hit there among the rec hits, by distance from the origin; the CKF fit keeps it as a
-    // lost hit. The inside test is conservative (nSigma -3, as in TrackProducerBase), and far from the innermost
-    // state its margin outgrows the modules; the miss is known to be on the layer, so where it finds no module the
-    // same margin outward (nSigma +3) does.
+    // lost hit. The inside test is conservative (nSigma -3, as in TrackProducerBase): where it finds no module, the
+    // track mostly crossed the layer between modules, which the building, with no module boundaries, also counts as
+    // a miss; that is not recorded.
     if (!missedLayers.empty()) {
       Chi2MeasurementEstimator estimator(30., -3.0, 0.5, 2.0, 0.5, 1.e12);  // as for the missing hits of TrackProducer
-      Chi2MeasurementEstimator estimatorLoose(30., 3.0, 0.5, 2.0, 0.5, 1.e12);
       TrajectoryStateOnSurface navStart = tsosDet.first;
       if (mkFitOutput.propagatedToFirstLayer() && doErrorRescale_) {
         navStart = propagatorAlong.propagate(ftsNotRescaled, tsosDet.second->surface());
@@ -576,9 +575,7 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
           const auto* detLayer = detLayers.at(layer);
           if (detLayer == nullptr || detLayer->basicComponents().empty())
             continue;
-          auto detWithState = detLayer->compatibleDets(navStart, propagatorAlong, estimator);
-          if (detWithState.empty())
-            detWithState = detLayer->compatibleDets(navStart, propagatorAlong, estimatorLoose);
+          auto const& detWithState = detLayer->compatibleDets(navStart, propagatorAlong, estimator);
           if (!detWithState.empty())
             lostHits.push_back({detWithState.front().second.globalPosition().mag2(), detWithState.front().first, type});
         }

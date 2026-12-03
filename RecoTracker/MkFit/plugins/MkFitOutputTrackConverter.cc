@@ -690,11 +690,10 @@ void MkFitOutputTrackConverter::convertCandidates(const MkFitOutputWrapper& mkFi
     // ones): the hits the final fit removed as outliers, recorded on their own modules as the CKF fit records its
     // outliers. They follow the valid hits, so the track hits of the hit pattern stay in step with the rec hits.
     // With exportMissingHits, also the building misses between the same two hits: kHitMissIdx as missing,
-    // kHitInGapIdx as inactive, on the module compatible with the innermost state, as in MkFitOutputConverter: the
-    // conservative inside test first, the same margin outward where it finds none (the miss is known to be on the
-    // layer). From the state at the previous valid hit the lookup failed more often.
+    // kHitInGapIdx as inactive, on the module compatible with the innermost state, with the conservative inside test,
+    // as in MkFitOutputConverter. Not from the state at the previous valid hit: when that hit is on the first sensor of
+    // a module and the miss on its second, that state already lies within the layer and the layer finds no module.
     {
-      Chi2MeasurementEstimator estimatorLoose(30., 3.0, 0.5, 2.0, 0.5, 1.e12);
       const auto [firstPos, lastPos] = std::minmax_element(hot.begin(), hot.end());
       for (int pos = *firstPos + 1; pos < *lastPos; ++pos) {
         const auto& lostHoT = cand.getHitOnTrack(pos);
@@ -702,9 +701,7 @@ void MkFitOutputTrackConverter::convertCandidates(const MkFitOutputWrapper& mkFi
           const auto* missLayer = detLayers.at(lostHoT.layer);
           if (missLayer == nullptr || missLayer->basicComponents().empty())
             continue;
-          auto detWithState = missLayer->compatibleDets(tsosState, propagatorAlong, estimator);
-          if (detWithState.empty())
-            detWithState = missLayer->compatibleDets(tsosState, propagatorAlong, estimatorLoose);
+          auto const& detWithState = missLayer->compatibleDets(tsosState, propagatorAlong, estimator);
           if (detWithState.empty())
             continue;
           InvalidTrackingRecHit missHit(
