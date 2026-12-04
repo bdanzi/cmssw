@@ -391,7 +391,9 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
     bool lastHitInvalid = false;
     const auto isPhase1 = mkFitGeom.isPhase1();
     // The misses between the first and the last valid hit: kHitMissIdx becomes a missing hit, kHitInGapIdx an
-    // inactive one.
+    // inactive one. The two sensors of a stack are two mkFit layers but one DetLayer, which the CKF building treats
+    // as one layer: a valid hit on either sensor leaves no lost hit there, and a miss on both gives one. So a miss is
+    // kept once per DetLayer, and only on a DetLayer without a valid hit.
     std::vector<std::pair<int, TrackingRecHit::Type>> missedLayers;
     int firstValid = -1, lastValid = -1;
     for (int i = 0; i < nhits; ++i)
@@ -400,12 +402,21 @@ TrackCandidateCollection MkFitOutputConverter::convertCandidates(const MkFitOutp
           firstValid = i;
         lastValid = i;
       }
+    std::vector<const DetLayer*> layersDone;  // with a valid hit or a kept miss; filled at the first miss
     for (int i = firstValid + 1; i < lastValid; ++i) {
       const auto& hot = cand.getHitOnTrack(i);
-      if (hot.index == mkfit::Hit::kHitMissIdx)
-        missedLayers.emplace_back(hot.layer, TrackingRecHit::missing);
-      else if (hot.index == mkfit::Hit::kHitInGapIdx)
-        missedLayers.emplace_back(hot.layer, TrackingRecHit::inactive);
+      if (hot.index != mkfit::Hit::kHitMissIdx && hot.index != mkfit::Hit::kHitInGapIdx)
+        continue;
+      if (layersDone.empty())
+        for (int j = firstValid; j <= lastValid; ++j)
+          if (cand.getHitOnTrack(j).index >= 0)
+            layersDone.push_back(detLayers.at(cand.getHitOnTrack(j).layer));
+      const auto* detLayer = detLayers.at(hot.layer);
+      if (std::find(layersDone.begin(), layersDone.end(), detLayer) != layersDone.end())
+        continue;
+      layersDone.push_back(detLayer);
+      missedLayers.emplace_back(
+          hot.layer, hot.index == mkfit::Hit::kHitMissIdx ? TrackingRecHit::missing : TrackingRecHit::inactive);
     }
     for (int i = 0; i < nhits; ++i) {
       const auto& hitOnTrack = cand.getHitOnTrack(i);
