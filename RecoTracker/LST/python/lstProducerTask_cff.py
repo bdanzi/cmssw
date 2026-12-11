@@ -10,19 +10,21 @@ from RecoTracker.LSTGeometry.lstGeometryESProducer_cfi import lstGeometryESProdu
 
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
 from Configuration.ProcessModifiers.trackingMkFitHighPtTripletStep_cff import trackingMkFitHighPtTripletStep
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
 
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstProducer,
+(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & _trackingLSTOffline).toModify(lstProducer,
     ptCut = cms.double(0.6),
     nopLSDupClean = cms.bool(True),
     tcpLSTriplets = cms.bool(True)
 )
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstModulesDevESProducer,
+(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & _trackingLSTOffline).toModify(lstModulesDevESProducer,
     ptCut = cms.double(0.6)
 )
 
-(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & trackingLST).toModify(lstGeometryESProducer,
+(trackingPhase2PU140 & trackingMkFitHighPtTripletStep & seedingLST & _trackingLSTOffline).toModify(lstGeometryESProducer,
     ptCut = cms.double(0.6)
 )
 

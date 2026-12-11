@@ -43,7 +43,9 @@ trackingNtuple.includeMVA = _includeMVA
 trackingNtuple.includeTrackingParticles = _includeTrackingParticles
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-trackingLST.toModify(trackingNtuple, seedUniqueCheck = False)
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
+_trackingLSTOffline.toModify(trackingNtuple, seedUniqueCheck = False)
 
 def _filterForNtuple(lst):
     ret = []

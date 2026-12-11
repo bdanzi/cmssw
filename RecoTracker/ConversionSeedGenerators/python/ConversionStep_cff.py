@@ -48,7 +48,9 @@ from Configuration.ProcessModifiers.trackingIters01_cff import trackingIters01
                                                  )
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-(trackingIters01 & trackingPhase2PU140 & trackingLST).toModify(convClusters,
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
+(trackingIters01 & trackingPhase2PU140 & _trackingLSTOffline).toModify(convClusters,
                                                                overrideTrkQuals      = ""
                                                                )
 

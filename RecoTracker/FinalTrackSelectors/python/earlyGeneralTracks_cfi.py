@@ -115,6 +115,8 @@ trackingPhase2PU140.toReplaceWith(earlyGeneralTracks, _trackListMerger.clone(
 )
 
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
 def _remove_initial(x):
      _idx = x.TrackProducers.index('initialStepTracks')
      del x.TrackProducers[_idx]
@@ -125,7 +127,7 @@ def _remove_initial(x):
      x.setsToMerge[0].tLists = [i - (i > _idx) for i in x.setsToMerge[0].tLists if i != _idx]
      # no hit-sharing cleaning among the LST tracks themselves (it removes genuine tracks in dense jet cores)
      x.indivShareFrac[x.TrackProducers.index('highPtTripletStepTracks')] = 1.0
-(trackingPhase2PU140 & trackingLST).toModify(earlyGeneralTracks, _remove_initial)
+(trackingPhase2PU140 & _trackingLSTOffline).toModify(earlyGeneralTracks, _remove_initial)
 
 (trackingPhase2PU140 & trackingIters01).toModify(earlyGeneralTracks,
                                                  TrackProducers = ['initialStepTracks', 'highPtTripletStepTracks'],
@@ -137,7 +139,7 @@ def _remove_initial(x):
                                                  setsToMerge = {0: dict(tLists = [0,1])}
 )
 
-(trackingPhase2PU140 & trackingIters01 & trackingLST).toModify(earlyGeneralTracks,
+(trackingPhase2PU140 & trackingIters01 & _trackingLSTOffline).toModify(earlyGeneralTracks,
                                                                TrackProducers = ['highPtTripletStepTracks'],
                                                                hasSelector = [1],
                                                                indivShareFrac = [0.1],

@@ -475,11 +475,13 @@ trackingPhase2PU140.toReplaceWith(InitialStepTask, _InitialStepTask_trackingPhas
 
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-(trackingPhase2PU140 & (seedingLST | trackingLST)).toModify(firstStepPrimaryVerticesUnsorted, TrackLabel = 'highPtTripletStepTracks')
-(trackingPhase2PU140 & (seedingLST | trackingLST)).toModify(initialStepTrackRefsForJets, src = 'highPtTripletStepTracks')
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
+(trackingPhase2PU140 & (seedingLST | _trackingLSTOffline)).toModify(firstStepPrimaryVerticesUnsorted, TrackLabel = 'highPtTripletStepTracks')
+(trackingPhase2PU140 & (seedingLST | _trackingLSTOffline)).toModify(initialStepTrackRefsForJets, src = 'highPtTripletStepTracks')
 
 _InitialStepTask_trackingPhase2_LST = InitialStepTask.copyAndExclude([initialStepTrackCandidatesMkFitSeeds, initialStepTrackCandidatesMkFit, initialStepTrackCandidatesMkFitConfig, initialStepTrackCandidates, initialStepTracks, initialStepSelector])
-(trackingPhase2PU140 & (seedingLST | trackingLST)).toReplaceWith(InitialStepTask, _InitialStepTask_trackingPhase2_LST)
+(trackingPhase2PU140 & (seedingLST | _trackingLSTOffline)).toReplaceWith(InitialStepTask, _InitialStepTask_trackingPhase2_LST)
 
 (trackingMkFitCommon & trackingPhase2PU140).toModify(mkFitEventOfHits, stripHits=cms.InputTag('mkFitSiPhase2Hits'), useStripStripQualityDB=cms.bool(False))
 (trackingMkFitInitialStep & trackingPhase2PU140).toModify(initialStepTrackCandidatesMkFit, stripHits=cms.InputTag('mkFitSiPhase2Hits'))

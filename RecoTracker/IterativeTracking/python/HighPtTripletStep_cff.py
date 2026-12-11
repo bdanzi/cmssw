@@ -27,7 +27,9 @@ _highPtTripletStepClustersFromSeed = _seedClusterRemoverPhase2.clone()
 from Configuration.Eras.Modifier_trackingPhase2PU140_cff import trackingPhase2PU140
 from Configuration.ProcessModifiers.seedingLST_cff import seedingLST
 from Configuration.ProcessModifiers.trackingLST_cff import trackingLST
-(trackingPhase2PU140 & (seedingLST | trackingLST)).toReplaceWith(highPtTripletStepClusters, _highPtTripletStepClustersFromSeed)
+from Configuration.ProcessModifiers.offTrackingLST_cff import offTrackingLST
+_trackingLSTOffline = trackingLST | offTrackingLST
+(trackingPhase2PU140 & (seedingLST | _trackingLSTOffline)).toReplaceWith(highPtTripletStepClusters, _highPtTripletStepClustersFromSeed)
 
 # SEEDING LAYERS
 import RecoTracker.TkSeedingLayers.PixelLayerTriplets_cfi as _PixelLayerTriplets_cfi
@@ -259,7 +261,7 @@ _phase2LSTmkFit = (
     trackingPhase2PU140
     & trackingMkFitHighPtTripletStep
     & seedingLST
-    & trackingLST
+    & _trackingLSTOffline
 )
 _phase2LSTmkFit.toModify(highPtTripletStepTrackCandidatesMkFitSeeds,
     seeds = 'highPtTripletStepSeedsPixelsWithLST'
@@ -287,7 +289,7 @@ trackingPhase2PU140.toModify(highPtTripletStepTrackCandidates,
 )
 
 from RecoTracker.LST.lstOutputConverter_cfi import lstOutputConverter as _lstOutputConverter
-(trackingPhase2PU140 & trackingLST).toReplaceWith(highPtTripletStepTrackCandidates, _lstOutputConverter.clone())
+(trackingPhase2PU140 & _trackingLSTOffline).toReplaceWith(highPtTripletStepTrackCandidates, _lstOutputConverter.clone())
 highPtTripletStepSeedsPixelsWithLST = _lstOutputConverter.clone(
     includeNonpLSTSs = cms.bool(True)
 )
@@ -401,7 +403,7 @@ fastSim.toModify(highPtTripletStepSelector,vertices = "firstStepPrimaryVerticesB
 from Configuration.ProcessModifiers.vectorHits_cff import vectorHits
 vectorHits.toModify(highPtTripletStepSelector.trackSelectors[2], minNumberLayers = 3, minNumber3DLayers = 3, d0_par1 = ( 0.5, 4.0 ), dz_par1 = ( 0.6, 4.0 ))
 
-(trackingPhase2PU140 & trackingLST).toModify(highPtTripletStepSelector, passThroughForDisplaced = True)
+(trackingPhase2PU140 & _trackingLSTOffline).toModify(highPtTripletStepSelector, passThroughForDisplaced = True)
 
 (trackingPhase2PU140 & seedingLST).toModify(highPtTripletStepSelector, passThroughForAll = True)
 
@@ -435,7 +437,7 @@ from RecoTracker.LST.lstInputProducer_cfi import lstInputProducer
 from RecoTracker.LST.lstProducerTask_cff import *
 
 _HighPtTripletStepTask_LST.add(siPhase2RecHits, lstGeometryESProducer, lstInputProducer, lstProducerTask)
-(trackingPhase2PU140 & trackingLST).toReplaceWith(HighPtTripletStepTask, _HighPtTripletStepTask_LST)
+(trackingPhase2PU140 & _trackingLSTOffline).toReplaceWith(HighPtTripletStepTask, _HighPtTripletStepTask_LST)
 
 _HighPtTripletStepTask_LST_mkFit = _HighPtTripletStepTask_LST.copy()
 _phase2LSTmkFit.toModify(lstInputProducer,
@@ -455,14 +457,14 @@ lstInputProducerSerialSync = makeSerialClone(lstInputProducer)
 lstProducerSerialSync = makeSerialClone(lstProducer, lstInput = "lstInputProducerSerialSync")
 
 highPtTripletStepTrackCandidatesSerialSync = highPtTripletStepTrackCandidates.clone()
-(~seedingLST & trackingPhase2PU140 & alpakaValidationLST & trackingLST).toModify(highPtTripletStepTrackCandidatesSerialSync,
+(~seedingLST & trackingPhase2PU140 & alpakaValidationLST & _trackingLSTOffline).toModify(highPtTripletStepTrackCandidatesSerialSync,
     lstOutput = "lstProducerSerialSync",
     lstInput = "lstInputProducerSerialSync"
 )
 highPtTripletStepTracksSerialSync = highPtTripletStepTracks.clone()
-(trackingPhase2PU140 & alpakaValidationLST & trackingLST).toModify(highPtTripletStepTracksSerialSync, src = "highPtTripletStepTrackCandidatesSerialSync")
+(trackingPhase2PU140 & alpakaValidationLST & _trackingLSTOffline).toModify(highPtTripletStepTracksSerialSync, src = "highPtTripletStepTrackCandidatesSerialSync")
 highPtTripletStepSelectorSerialSync = highPtTripletStepSelector.clone()
-(trackingPhase2PU140 & alpakaValidationLST & trackingLST).toModify(highPtTripletStepSelectorSerialSync, src = "highPtTripletStepTracksSerialSync" )
+(trackingPhase2PU140 & alpakaValidationLST & _trackingLSTOffline).toModify(highPtTripletStepSelectorSerialSync, src = "highPtTripletStepTracksSerialSync" )
 _HighPtTripletStepTask_LSTSerialSync = HighPtTripletStepTask.copy()
 _HighPtTripletStepTask_LSTSerialSync.add(siPhase2RecHits, lstInputProducerSerialSync,
                                          lstProducerSerialSync, highPtTripletStepTrackCandidatesSerialSync,
@@ -489,7 +491,7 @@ highPtTripletStepTrackCandidatesMkFitSerialSync = highPtTripletStepTrackCandidat
 _phase2LSTmkFitValidation.toModify(highPtTripletStepTrackCandidatesMkFitSerialSync, seeds = 'highPtTripletStepTrackCandidatesMkFitSeedsSerialSync')
 _HighPtTripletStepTask_LST_mkFitSerialSync.add(highPtTripletStepSeedsPixelsWithLSTSerialSync,highPtTripletStepTrackCandidatesMkFitSeedsSerialSync, highPtTripletStepTrackCandidatesMkFitSerialSync, highPtTripletStepTrackCandidatesMkFitConfig)
 HighPtTripletStepTaskSerialSync = cms.Task()
-(trackingPhase2PU140 & alpakaValidationLST & trackingLST).toReplaceWith(HighPtTripletStepTaskSerialSync, _HighPtTripletStepTask_LSTSerialSync)
+(trackingPhase2PU140 & alpakaValidationLST & _trackingLSTOffline).toReplaceWith(HighPtTripletStepTaskSerialSync, _HighPtTripletStepTask_LSTSerialSync)
 _phase2LSTmkFitValidation.toReplaceWith(HighPtTripletStepTaskSerialSync,_HighPtTripletStepTask_LST_mkFitSerialSync)
 # fast tracking mask producer 
 _HighPtTripletStepTask_fastSim = cms.Task(highPtTripletStepMasks
